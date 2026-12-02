@@ -1,10 +1,10 @@
 {
   "updated_at": "2026-12-02 14:03",
-  "nav": 1.0003,
-  "total_ret_pct": 0.03,
+  "nav": 1.0004,
+  "total_ret_pct": 0.04,
   "initial_usd": 1000.0,
-  "equity_usd": 1000.33,
-  "net_pnl_usd": 0.33,
+  "equity_usd": 1000.4,
+  "net_pnl_usd": 0.4,
   "max_dd_pct": 1.67,
   "cur_dd_pct": 1.15,
   "sharpe_str": "3.51",
@@ -18,7 +18,7 @@
   "monthly": [
     {
       "ym": "2026-12",
-      "ret_pct": 0.03
+      "ret_pct": 0.04
     }
   ],
   "curve": [
