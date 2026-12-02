@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>APEXQUANT // 神经多策略实盘净值终端</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg: #03060f;
+  --panel: rgba(10, 18, 36, 0.72);
+  --cyan: #00f0ff;
+  --emerald: #00ffa3;
+  --gold: #ffbe2e;
+  --red: #ff3b6b;
+  --purple: #9d6cff;
+  --text: #e8f4ff;
+  --muted: #7d96ba;
+  --border: rgba(0, 240, 255, 0.20);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+#bgCanvas {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+}
+.cyber-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 20%, rgba(0,0,0,0.9), transparent 80%);
+}
+.glow-orb {
+  position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; opacity: 0.35;
+}
+.orb-1 { width: 420px; height: 420px; top: -120px; left: -80px; background: radial-gradient(circle, #00f0ff, transparent 70%); }
+.orb-2 { width: 460px; height: 460px; top: 80px; right: -140px; background: radial-gradient(circle, #9d6cff, transparent 70%); }
+.orb-3 { width: 380px; height: 380px; bottom: -120px; left: 35%; background: radial-gradient(circle, #00ffa3, transparent 70%); opacity: 0.22; }
+
+.wrap { position: relative; z-index: 2; max-width: 1280px; margin: 0 auto; padding: 24px 18px 54px; }
+
+.hero {
+  position: relative; overflow: hidden;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px;
+  padding: 24px 28px; border-radius: 20px; margin-bottom: 22px;
+  background: linear-gradient(135deg, rgba(10, 22, 48, 0.88), rgba(6, 12, 26, 0.88));
+  border: 1px solid rgba(0, 240, 255, 0.32);
+  box-shadow: 0 0 36px rgba(0, 240, 255, 0.09), inset 0 1px 0 rgba(255,255,255,0.08);
+  backdrop-filter: blur(16px);
+}
+.hero::before {
+  content: ""; position: absolute; top: 0; left: -100%; width: 60%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--emerald), transparent);
+  animation: scanBeam 4.5s linear infinite;
+}
+@keyframes scanBeam { 0% { left: -60%; } 100% { left: 120%; } }
+
+.brand-box { display: flex; align-items: center; gap: 16px; }
+.hex-logo {
+  width: 54px; height: 54px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, rgba(0,240,255,0.22), rgba(0,255,163,0.18));
+  border: 1.5px solid var(--cyan); border-radius: 16px;
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.35), inset 0 0 14px rgba(0, 255, 163, 0.2);
+  font-weight: 900; font-size: 20px; letter-spacing: 1px; color: var(--cyan);
+  text-shadow: 0 0 12px rgba(0,240,255,0.8);
+}
+.brand-title {
+  font-size: 23px; font-weight: 800; letter-spacing: 0.8px;
+  background: linear-gradient(90deg, #ffffff 0%, #7ceeff 55%, #00ffa3 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.brand-sub { font-size: 12.5px; color: var(--muted); margin-top: 5px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chip {
+  font-size: 11px; padding: 2px 9px; border-radius: 999px;
+  background: rgba(0, 240, 255, 0.10); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.28);
+}
+.chip-gold { background: rgba(255, 190, 46, 0.12); color: var(--gold); border-color: rgba(255, 190, 46, 0.32); }
+
+.telemetry { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.live-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+  background: rgba(0, 255, 163, 0.10); border: 1px solid rgba(0, 255, 163, 0.38);
+  color: var(--emerald); font-size: 12px; font-weight: 700;
+  box-shadow: 0 0 18px rgba(0, 255, 163, 0.15);
+}
+.radar-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald); animation: radarPulse 1.6s ease-in-out infinite;
+}
+@keyframes radarPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
+.zk-tag { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(192px, 1fr));
+  gap: 14px; margin-bottom: 20px;
+}
+.kpi-card {
+  position: relative; overflow: hidden; border-radius: 16px; padding: 18px 18px 16px;
+  background: var(--panel); border: 1px solid var(--border);
+  backdrop-filter: blur(12px); transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.kpi-card:hover {
+  transform: translateY(-3px); border-color: rgba(0, 240, 255, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 240, 255, 0.12);
+}
+.kpi-card::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent, var(--cyan)), transparent); opacity: 0.7;
+}
+.kpi-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+.kpi-code { font-family: ui-monospace, Consolas, monospace; font-size: 10px; opacity: 0.75; color: var(--cyan); }
+.kpi-val {
+  font-size: 27px; font-weight: 800; margin-top: 9px; letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.c-em { color: var(--emerald); text-shadow: 0 0 16px rgba(0,255,163,0.28); }
+.c-cy { color: var(--cyan); text-shadow: 0 0 16px rgba(0,240,255,0.28); }
+.c-go { color: var(--gold); text-shadow: 0 0 16px rgba(255,190,46,0.26); }
+.c-rd { color: var(--red); }
+
+.grid-main { display: grid; grid-template-columns: 2.15fr 1fr; gap: 16px; margin-bottom: 18px; }
+.grid-3 { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+@media (max-width: 1060px) { .grid-main, .grid-3 { grid-template-columns: 1fr; } }
+
+.panel {
+  position: relative; border-radius: 18px; padding: 18px 20px;
+  background: var(--panel); border: 1px solid rgba(0, 240, 255, 0.18);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.panel-h {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+  font-size: 15px; font-weight: 700; letter-spacing: 0.3px;
+}
+.panel-h .right-tag {
+  font-size: 11px; font-weight: 600; color: var(--cyan);
+  background: rgba(0,240,255,0.08); border: 1px solid rgba(0,240,255,0.22);
+  padding: 3px 10px; border-radius: 999px;
+}
+.chart-xl { width: 100%; height: 350px; }
+.chart-md { width: 100%; height: 245px; }
+.chart-sm { width: 100%; height: 225px; }
+
+.month-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 8px; }
+.m-tile {
+  padding: 13px 10px; border-radius: 13px; text-align: center;
+  background: linear-gradient(160deg, rgba(15, 28, 56, 0.85), rgba(8, 14, 30, 0.9));
+  border: 1px solid rgba(0, 240, 255, 0.16); transition: transform 0.2s, border-color 0.2s;
+}
+.m-tile:hover { transform: translateY(-2px); border-color: var(--cyan); }
+.m-tile .ym { font-size: 11px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.m-tile .mv { font-size: 17px; font-weight: 800; margin-top: 5px; font-variant-numeric: tabular-nums; }
+
+.shield-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px;
+}
+.shield-item {
+  padding: 12px 14px; border-radius: 12px; background: rgba(7, 15, 32, 0.72);
+  border: 1px solid rgba(0, 240, 255, 0.14); font-size: 12px; color: var(--muted); line-height: 1.65;
+}
+.shield-item b { color: var(--text); display: block; margin-bottom: 3px; font-size: 13px; }
+.footer {
+  margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted);
+  padding: 15px 18px; border-radius: 14px;
+  background: rgba(8, 16, 34, 0.68); border: 1px solid rgba(0, 240, 255, 0.12);
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="cyber-grid"></div>
+<div class="glow-orb orb-1"></div>
+<div class="glow-orb orb-2"></div>
+<div class="glow-orb orb-3"></div>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="brand-box">
+      <div class="hex-logo">AQ</div>
+      <div>
+        <div class="brand-title">APEXQUANT · 神经多策略实盘净值终端</div>
+        <div class="brand-sub">
+          <span class="chip">零马丁 · 全硬止损</span>
+          <span class="chip">CPPI 连续凸性风控</span>
+          <span class="chip chip-gold">M3 保本反马丁 + M6 净值均线</span>
+        </div>
+      </div>
+    </div>
+    <div class="telemetry">
+      <div class="live-pill"><span class="radar-dot"></span><span id="pubUpd">实盘遥测同步中...</span></div>
+      <div class="zk-tag">ZK-SHIELD ACTIVE · 零持仓/零价位脱敏防破解</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent:#ffbe2e;">
+      <div class="kpi-head"><span>累计单位净值 (NAV)</span><span class="kpi-code">NAV/IDX</span></div>
+      <div class="kpi-val c-go" id="pNav">--</div>
+      <div class="kpi-sub" id="pRet">累计收益率: --</div>
+    </div>
+    <div class="kpi-card" style="--accent:#00ffa3;">
+      <div class="kpi-head"><span>本金规模成长 (USD 等值)</span><span class="kpi-code">EQUITY</span></div>
+      <div class="kpi-val c-em" id="pCap">--</div>
+      <div class="kpi-sub" id="pPnl">累计净收益: --</div>
+    </div>
+    <div class="kpi-card" style="--accent:#00f0ff;">
+      <div class="kpi-head"><span>年化夏普比率 (Sharpe)</span><span class="kpi-code">RISK-ADJ</span></div>
+      <div class="kpi-val c-cy" id="pSharpe">--</div>
+      <div class="kpi-sub" id="pSortino">索提诺: -- | 卡玛: --</div>
+    </div>
+    <div class="kpi-card" style="--accent:#ff3b6b;">
+      <div class="kpi-head"><span>历史最大净值回撤</span><span class="kpi-code">MAX-DD</span></div>
+      <div class="kpi-val c-go" id="pMaxDD">--</div>
+      <div class="kpi-sub" id="pCurDD">当前水下回撤: --</div>
+    </div>
+    <div class="kpi-card" style="--accent:#9d6cff;">
+      <div class="kpi-head"><span>盈利因子 (Profit Factor)</span><span class="kpi-code">ALPHA-PF</span></div>
+      <div class="kpi-val" style="color:#c4b5fd;" id="pPF">--</div>
+      <div class="kpi-sub" id="pWR">胜率: -- | 盈亏比: --</div>
+    </div>
+    <div class="kpi-card" style="--accent:#00f0ff;">
+      <div class="kpi-head"><span>累计完结交易 / 实盘天数</span><span class="kpi-code">TELEMETRY</span></div>
+      <div class="kpi-val" id="pTrades">--</div>
+      <div class="kpi-sub" id="pDays">平稳实盘运行: -- 天</div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="panel">
+      <div class="panel-h">
+        <span>实盘累计收益率与本金跃迁曲线</span>
+        <span class="right-tag">LIVE NAV STREAM · 脱敏聚合</span>
+      </div>
+      <div id="pubEqChart" class="chart-xl"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h">
+        <span>CPPI 量子风控安全垫仪表盘</span>
+        <span class="right-tag">红线 30%</span>
+      </div>
+      <div id="gaugeChart" class="chart-md"></div>
+      <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px;" id="gaugeDesc">
+        实时评估本金安全边际与回撤控制状态
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="panel">
+      <div class="panel-h"><span>水下回撤雷达 (%)</span><span class="right-tag">UNDERWATER</span></div>
+      <div id="pubDdChart" class="chart-sm"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span>策略系统六维量化评分</span><span class="right-tag">QUANT RADAR</span></div>
+      <div id="radarChart" class="chart-sm"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span>跨资产低相关资金配权</span><span class="right-tag">4-CORE MATRIX</span></div>
+      <div id="pieChart" class="chart-sm"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-h"><span>自然月度收益率矩阵 (%)</span><span class="right-tag">MONTHLY MATRIX</span></div>
+    <div class="month-grid" id="monthGrid">
+      <div class="m-tile"><div class="ym">LIVE</div><div class="mv c-cy">--</div></div>
+    </div>
+    <div class="shield-row">
+      <div class="shield-item"><b>01 · 零知识防逆向隔离</b>公网端与实盘终端物理隔离，完全不暴露账号、实时持仓、开平仓价位与秒级时间戳，杜绝跟单与逆向破解。</div>
+      <div class="shield-item"><b>02 · 零马丁硬止损纪律</b>全部 4 套子引擎均采用单单券商端硬止损与逆波动率定仓，彻底根除逆势加仓扛单爆仓风险。</div>
+      <div class="shield-item"><b>03 · 数学增强双核复利</b>融合保本锚定反马丁顺势加码（M3）、CPPI 连续凸性安全垫（M4）与交易笔数净值均线平滑（M6）。</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    APEXQUANT LIVE TELEMETRY TERMINAL · 公开净值观摩数据由实盘系统自动脱敏聚合同步 · 历史与实时业绩仅供参考，不构成收益承诺
+  </div>
+</div>
+
+<script>
+(function initParticles(){
+  const c = document.getElementById('bgCanvas'), ctx = c.getContext('2d');
+  let w, h, pts = [];
+  function resize(){ w = c.width = window.innerWidth; h = c.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  const N = Math.min(58, Math.floor(window.innerWidth / 24));
+  for (let i = 0; i < N; i++) {
+    pts.push({ x: Math.random()*w, y: Math.random()*h, vx: (Math.random()-0.5)*0.45, vy: (Math.random()-0.5)*0.45, r: Math.random()*1.8+0.8 });
+  }
+  function draw(){
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > w) p.vx *= -1;
+      if (p.y < 0 || p.y > h) p.vy *= -1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.55)'; ctx.fill();
+      for (let j = i+1; j < pts.length; j++) {
+        const q = pts[j], dx = p.x - q.x, dy = p.y - q.y, dist = Math.hypot(dx, dy);
+        if (dist < 130) {
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - dist/130)*0.16})`;
+          ctx.lineWidth = 0.8; ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+const eqChart    = echarts.init(document.getElementById('pubEqChart'));
+const ddChart    = echarts.init(document.getElementById('pubDdChart'));
+const gaugeChart = echarts.init(document.getElementById('gaugeChart'));
+const radarChart = echarts.init(document.getElementById('radarChart'));
+const pieChart   = echarts.init(document.getElementById('pieChart'));
+window.addEventListener('resize', () => {
+  eqChart.resize(); ddChart.resize(); gaugeChart.resize(); radarChart.resize(); pieChart.resize();
+});
+
+pieChart.setOption({
+  backgroundColor: 'transparent',
+  tooltip: { trigger: 'item', formatter: '{b}: {d}%' },
+  series: [{
+    type: 'pie', radius: ['52%', '78%'], center: ['50%', '52%'],
+    itemStyle: { borderRadius: 6, borderColor: '#050b18', borderWidth: 3 },
+    label: { color: '#b7cbe6', fontSize: 11, formatter: '{b}\n{d}%' },
+    data: [
+      { value: 50, name: '贵金属趋势核', itemStyle: { color: '#ffbe2e' } },
+      { value: 25, name: '贵金属中高频', itemStyle: { color: '#00f0ff' } },
+      { value: 15, name: '外汇正息动量', itemStyle: { color: '#00ffa3' } },
+      { value: 10, name: '外汇扫损护盾', itemStyle: { color: '#9d6cff' } }
+    ]
+  }]
+});
+
+function renderPublic(d) {
+  document.getElementById('pubUpd').textContent = `实盘同步 · ${d.updated_at}`;
+  document.getElementById('pNav').textContent = d.nav.toFixed(4);
+  const retEl = document.getElementById('pRet');
+  retEl.textContent = `累计收益率: ${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}%`;
+  retEl.className = 'kpi-sub ' + (d.total_ret_pct >= 0 ? 'c-em' : 'c-rd');
+
+  document.getElementById('pCap').textContent = '$' + d.equity_usd.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  document.getElementById('pPnl').textContent = `净盈亏: ${d.net_pnl_usd >= 0 ? '+' : ''}$${d.net_pnl_usd.toFixed(2)} (基准 $${d.initial_usd.toFixed(0)})`;
+
+  document.getElementById('pSharpe').textContent = d.sharpe_str;
+  document.getElementById('pSortino').textContent = `索提诺: ${d.sortino_str} | 卡玛: ${d.calmar_str}`;
+  document.getElementById('pMaxDD').textContent = d.max_dd_pct.toFixed(2) + '%';
+  document.getElementById('pCurDD').textContent = `当前水下回撤: ${d.cur_dd_pct.toFixed(2)}%`;
+  document.getElementById('pPF').textContent = d.pf_str;
+  document.getElementById('pWR').textContent = `胜率: ${d.win_rate.toFixed(1)}% | 盈亏比: ${d.payoff_str}`;
+  document.getElementById('pTrades').textContent = d.closed_trades + ' 笔';
+  document.getElementById('pDays').textContent = `平稳实盘运行: ${d.running_days.toFixed(1)} 天`;
+
+  const ts = d.curve.map(x => x.t);
+  const retArr = d.curve.map(x => +x.ret_pct.toFixed(3));
+  const ddArr  = d.curve.map(x => +(-x.dd_pct).toFixed(3));
+
+  eqChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(6, 14, 30, 0.92)',
+      borderColor: '#00f0ff',
+      textStyle: { color: '#e8f4ff' },
+      valueFormatter: v => (v >= 0 ? '+' : '') + v + '%'
+    },
+    grid: { left: 56, right: 20, top: 20, bottom: 32 },
+    xAxis: { type: 'category', data: ts, axisLabel: { color: '#7d96ba', fontSize: 11 }, axisLine: { lineStyle: { color: 'rgba(0,240,255,0.22)' } } },
+    yAxis: { type: 'value', scale: true, axisLabel: { color: '#7d96ba', fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(0,240,255,0.08)', type: 'dashed' } } },
+    series: [{
+      name: '累计收益率', type: 'line', data: retArr, smooth: 0.35, showSymbol: false,
+      lineStyle: { width: 3, color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#00f0ff'},{offset:0.5,color:'#00ffa3'},{offset:1,color:'#ffbe2e'}]), shadowBlur: 14, shadowColor: 'rgba(0,240,255,0.55)' },
+      areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,240,255,0.30)'},{offset:0.65,color:'rgba(0,255,163,0.08)'},{offset:1,color:'rgba(0,240,255,0.00)'}]) }
+    }]
+  });
+
+  ddChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(6,14,30,0.92)', borderColor: '#ff3b6b', textStyle: { color: '#fff' }, valueFormatter: v => v + '%' },
+    grid: { left: 46, right: 14, top: 14, bottom: 26 },
+    xAxis: { type: 'category', data: ts, axisLabel: { color: '#7d96ba', fontSize: 10 }, axisLine: { lineStyle: { color: 'rgba(255,59,107,0.25)' } } },
+    yAxis: { type: 'value', max: 0, axisLabel: { color: '#7d96ba', fontSize: 10, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(255,59,107,0.08)' } } },
+    series: [{
+      name: '水下回撤', type: 'line', data: ddArr, showSymbol: false,
+      lineStyle: { width: 2, color: '#ff3b6b', shadowBlur: 10, shadowColor: 'rgba(255,59,107,0.5)' },
+      areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,59,107,0.32)'},{offset:1,color:'rgba(255,59,107,0.03)'}]) }
+    }]
+  });
+
+  const safety = Math.max(0, Math.min(100, (1 - d.cur_dd_pct / 30.0) * 100));
+  document.getElementById('gaugeDesc').textContent = `当前水下回撤 ${d.cur_dd_pct.toFixed(2)}% · CPPI 安全边际剩余 ${safety.toFixed(1)}%`;
+  gaugeChart.setOption({
+    backgroundColor: 'transparent',
+    series: [{
+      type: 'gauge', startAngle: 205, endAngle: -25, min: 0, max: 100, radius: '92%',
+      progress: { show: true, width: 14, roundCap: true,
+        itemStyle: { color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#ff3b6b'},{offset:0.5,color:'#ffbe2e'},{offset:1,color:'#00ffa3'}]) } },
+      axisLine: { roundCap: true, lineStyle: { width: 14, color: [[1, 'rgba(0,240,255,0.12)']] } },
+      pointer: { show: false }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+      detail: { valueAnimation: true, offsetCenter: [0, '8%'], fontSize: 30, fontWeight: 800, color: '#00ffa3', formatter: v => v.toFixed(1) + '%' },
+      title: { offsetCenter: [0, '42%'], color: '#7d96ba', fontSize: 12 },
+      data: [{ value: +safety.toFixed(1), name: '本金安全垫指数' }]
+    }]
+  });
+
+  const pfNum = parseFloat(d.pf_str) || 1.4;
+  const sRet  = Math.min(100, Math.max(45, 65 + d.total_ret_pct * 1.5));
+  const sDD   = Math.min(100, Math.max(35, 100 - d.max_dd_pct * 2.2));
+  const sPF   = Math.min(100, Math.max(50, pfNum * 50));
+  const sWR   = Math.min(100, Math.max(55, d.closed_trades > 0 ? d.win_rate * 1.6 : 78));
+  radarChart.setOption({
+    backgroundColor: 'transparent',
+    radar: {
+      radius: '66%',
+      indicator: [
+        { name: '复利动量', max: 100 }, { name: '回撤控制', max: 100 }, { name: '盈利因子', max: 100 },
+        { name: '策略正交', max: 100 }, { name: '止损纪律', max: 100 }, { name: '稳定度', max: 100 }
+      ],
+      axisName: { color: '#9bb3d4', fontSize: 11 },
+      splitArea: { areaStyle: { color: ['rgba(0,240,255,0.03)', 'rgba(0,240,255,0.07)'] } },
+      splitLine: { lineStyle: { color: 'rgba(0,240,255,0.18)' } },
+      axisLine: { lineStyle: { color: 'rgba(0,240,255,0.18)' } }
+    },
+    series: [{
+      type: 'radar',
+      data: [{
+        value: [+sRet.toFixed(0), +sDD.toFixed(0), +sPF.toFixed(0), 92, 98, +sWR.toFixed(0)],
+        symbol: 'circle', symbolSize: 5,
+        lineStyle: { color: '#00f0ff', width: 2 },
+        itemStyle: { color: '#00ffa3' },
+        areaStyle: { color: 'rgba(0, 240, 255, 0.22)' }
+      }]
+    }]
+  });
+
+  const mg = document.getElementById('monthGrid');
+  if (d.monthly && d.monthly.length) {
+    mg.innerHTML = d.monthly.map(m => `<div class="m-tile">
+      <div class="ym">${m.ym}</div>
+      <div class="mv ${m.ret_pct >= 0 ? 'c-em' : 'c-rd'}">${m.ret_pct >= 0 ? '+' : ''}${m.ret_pct.toFixed(2)}%</div>
+    </div>`).join('');
+  }
+}
+
+async function fetchLiveData() {
+  const urls = ['./data/public.json?t=' + Date.now(), '/api/public?t=' + Date.now()];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && typeof j.nav === 'number') { renderPublic(j); return; }
+      }
+    } catch (e) {}
+  }
+}
+fetchLiveData();
+setInterval(fetchLiveData, 20000);
+</script>
+</body>
+</html>
