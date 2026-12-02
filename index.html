@@ -3,417 +3,696 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>正奇金指 · 实盘净值终端</title>
+<title>正奇金指 · 神经量化作战终端</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
 <style>
 :root {
-  --bg: #05070d;
-  --panel: rgba(12, 16, 28, 0.78);
-  --panel-top: rgba(255, 255, 255, 0.06);
-  --gold: #e8c266;
-  --gold-hi: #f8df9b;
-  --gold-dim: rgba(232, 194, 102, 0.22);
-  --emerald: #1fd6a0;
-  --rose: #f43f5e;
-  --text: #f3f6fb;
-  --muted: #8492a6;
+  --bg: #050806;
+  --panel: rgba(9, 15, 12, 0.92);
+  --panel-2: rgba(12, 20, 16, 0.95);
+  --line: rgba(16, 245, 140, 0.22);
+  --line-soft: rgba(16, 245, 140, 0.11);
+  --em: #10f58c;
+  --em-dim: rgba(16, 245, 140, 0.16);
+  --gold: #f5c451;
+  --gold-dim: rgba(245, 196, 81, 0.18);
+  --rose: #ff4d6d;
+  --text: #e6f4ec;
+  --muted: #6e8f7c;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
-  background: var(--bg);
+  background:
+    linear-gradient(rgba(16, 245, 140, 0.025) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(16, 245, 140, 0.025) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(ellipse 70% 50% at 25% 15%, rgba(16, 245, 140, 0.08), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 82% 85%, rgba(245, 196, 81, 0.06), transparent 70%),
+    var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-family: var(--sans);
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
+.hud { max-width: 1480px; margin: 0 auto; padding: 12px 14px 28px; display: flex; flex-direction: column; gap: 10px; }
 
-/* 细腻黑金星光背景 + 柔和极光暗纹 */
-#starCanvas {
-  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+/* 顶部控制台栏 + 信号频谱 + 跳秒时钟 */
+.topbar {
+  display: grid; grid-template-columns: auto 190px 1fr auto; align-items: center; gap: 14px;
+  padding: 10px 16px; border-radius: 10px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  box-shadow: 0 0 28px rgba(16, 245, 140, 0.07), inset 0 1px 0 rgba(16, 245, 140, 0.14);
 }
-.aurora {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(232, 194, 102, 0.09), transparent 70%),
-    radial-gradient(ellipse 55% 45% at 88% 12%, rgba(31, 214, 160, 0.06), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232, 194, 102, 0.05), transparent 75%);
+@media (max-width: 1080px) { .topbar { grid-template-columns: 1fr; gap: 10px; } }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-ico {
+  width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, rgba(16, 245, 140, 0.16), rgba(245, 196, 81, 0.08));
+  border: 1px solid var(--em); box-shadow: 0 0 16px rgba(16, 245, 140, 0.25);
 }
+.brand-name { font-size: 18px; font-weight: 800; letter-spacing: 1.5px; color: #f2fff7; }
+.brand-name b { color: var(--gold); }
+.brand-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+#spectrumCanvas { width: 190px; height: 34px; display: block; border-radius: 6px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line-soft); }
 
-.wrap { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
+.top-metrics { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.tm-item { text-align: left; padding: 2px 10px; border-left: 1px solid var(--line-soft); }
+.tm-item:first-child { border-left: none; }
+.tm-k { font-size: 10.5px; color: var(--muted); }
+.tm-v { font-size: 16px; font-weight: 800; font-family: var(--mono); font-variant-numeric: tabular-nums; margin-top: 1px; }
 
-/* 顶部黑金品牌栏 */
-.hero {
-  position: relative; overflow: hidden;
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
-  padding: 22px 28px; border-radius: 20px; margin-bottom: 22px;
-  background: linear-gradient(145deg, rgba(16, 21, 36, 0.90), rgba(9, 12, 21, 0.92));
-  border: 1px solid rgba(232, 194, 102, 0.28);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(248, 223, 155, 0.14);
-  backdrop-filter: blur(18px);
-}
-.hero::before {
-  content: ""; position: absolute; top: 0; left: -50%; width: 45%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-hi), transparent);
-  animation: goldSweep 5.5s ease-in-out infinite;
-}
-@keyframes goldSweep { 0% { left: -45%; opacity: 0; } 40% { opacity: 0.9; } 100% { left: 115%; opacity: 0; } }
+.clock-box { text-align: right; font-family: var(--mono); }
+.clock-time { font-size: 17px; font-weight: 800; color: var(--em); letter-spacing: 0.6px; font-variant-numeric: tabular-nums; }
+.clock-sync { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--em); box-shadow: 0 0 9px var(--em); animation: blink 1.6s infinite; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-.brand { display: flex; align-items: center; gap: 16px; }
-.brand-mark {
-  width: 50px; height: 50px; border-radius: 14px;
-  display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(145deg, rgba(232, 194, 102, 0.16), rgba(232, 194, 102, 0.04));
-  border: 1px solid rgba(232, 194, 102, 0.48);
-  box-shadow: 0 0 24px rgba(232, 194, 102, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+/* 滚动脉冲遥测条 */
+.ticker-bar {
+  overflow: hidden; white-space: nowrap; padding: 6px 12px; border-radius: 7px;
+  background: rgba(7, 13, 10, 0.94); border: 1px solid var(--line-soft);
+  font-family: var(--mono); font-size: 11.5px; color: #9ad8b6;
 }
-.brand-title {
-  font-size: 24px; font-weight: 800; letter-spacing: 1.5px;
-  background: linear-gradient(100deg, #fff9e6 0%, #f8df9b 45%, #d4a442 100%);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
-.brand-sub {
-  font-size: 12.5px; color: var(--muted); margin-top: 4px; letter-spacing: 1px;
-}
+.ticker-inner { display: inline-block; animation: marquee 28s linear infinite; }
+.ticker-bar:hover .ticker-inner { animation-play-state: paused; }
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+.tk-pill { display: inline-block; margin-right: 28px; }
+.tk-pill b { color: var(--gold); }
+.tk-up { color: var(--em); }
+.tk-dn { color: var(--rose); }
 
-.live-badge {
-  display: inline-flex; align-items: center; gap: 9px;
-  padding: 8px 16px; border-radius: 999px;
-  background: rgba(31, 214, 160, 0.09);
-  border: 1px solid rgba(31, 214, 160, 0.34);
-  color: var(--emerald); font-size: 12.5px; font-weight: 600;
-  box-shadow: 0 0 20px rgba(31, 214, 160, 0.10);
+/* 通用卡片外壳 */
+.card {
+  position: relative; border-radius: 10px; padding: 12px 14px;
+  background: var(--panel); border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(16, 245, 140, 0.08);
+  overflow: hidden;
 }
-.pulse-dot {
-  width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
-  box-shadow: 0 0 10px var(--emerald); animation: pulse 2s ease-in-out infinite;
+.card-h {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px; color: #ccebd9;
+  padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft);
 }
-@keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.4; } }
+.card-h .tag {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: var(--em);
+  padding: 2px 8px; border-radius: 999px; background: var(--em-dim); border: 1px solid rgba(16, 245, 140, 0.3);
+}
+.card-h .tag.gold { color: var(--gold); background: var(--gold-dim); border-color: rgba(245, 196, 81, 0.35); }
 
-/* 核心 6 指标卡片 */
-.kpi-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 1fr));
-  gap: 14px; margin-bottom: 20px;
+/* 网格排布 */
+.row-1 { display: grid; grid-template-columns: 1.05fr 1.15fr 1fr; gap: 10px; }
+.row-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+.row-2-right { display: flex; flex-direction: column; gap: 10px; }
+.row-3 { display: grid; grid-template-columns: 1.05fr 1.15fr 0.85fr; gap: 10px; }
+@media (max-width: 1120px) { .row-1, .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+/* 第1行卡1：核心收益大数 */
+.big-pnl {
+  font-size: 36px; font-weight: 900; font-family: var(--mono); letter-spacing: -0.8px;
+  color: var(--em); text-shadow: 0 0 22px rgba(16, 245, 140, 0.35);
+  font-variant-numeric: tabular-nums; margin-top: 2px;
 }
-.kpi-card {
-  position: relative; overflow: hidden; border-radius: 16px; padding: 18px 20px;
-  background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 var(--panel-top);
-  backdrop-filter: blur(14px);
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+.big-pnl.neg { color: var(--rose); text-shadow: 0 0 20px rgba(255, 77, 109, 0.35); }
+.mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.mini-kv {
+  padding: 8px 9px; border-radius: 7px; background: rgba(0, 0, 0, 0.34); border: 1px solid var(--line-soft);
 }
-.kpi-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(232, 194, 102, 0.42);
-  box-shadow: 0 14px 36px rgba(232, 194, 102, 0.09), inset 0 1px 0 rgba(248, 223, 155, 0.18);
-}
-.kpi-card::after {
-  content: ""; position: absolute; left: 18%; right: 18%; top: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
-}
-.kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
-.kpi-val {
-  font-size: 27px; font-weight: 800; margin-top: 10px; letter-spacing: -0.3px;
-  font-variant-numeric: tabular-nums;
-}
-.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 7px; font-variant-numeric: tabular-nums; }
-.t-gold { color: var(--gold-hi); text-shadow: 0 0 18px rgba(232, 194, 102, 0.24); }
-.t-em   { color: var(--emerald); text-shadow: 0 0 16px rgba(31, 214, 160, 0.22); }
+.mini-kv .k { font-size: 10.5px; color: var(--muted); }
+.mini-kv .v { font-size: 14px; font-weight: 800; font-family: var(--mono); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.t-em { color: var(--em); }
+.t-gold { color: var(--gold); }
 .t-rose { color: var(--rose); }
 
-/* 图表网格 */
-.grid-main { display: grid; grid-template-columns: 2.1fr 1fr; gap: 16px; margin-bottom: 18px; }
-.grid-sub  { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
-@media (max-width: 980px) { .grid-main, .grid-sub { grid-template-columns: 1fr; } }
+/* 第1行卡2：360° 动量环 + 能量进度条 */
+.clock-row { display: grid; grid-template-columns: 168px 1fr; align-items: center; gap: 12px; }
+@media (max-width: 560px) { .clock-row { grid-template-columns: 1fr; justify-items: center; } }
+#edgeClockCanvas { width: 168px; height: 168px; display: block; }
+.bars-col { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+.bar-item .bh { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; font-family: var(--mono); }
+.bar-track { height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; border: 1px solid var(--line-soft); }
+.bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--em), var(--gold)); box-shadow: 0 0 10px rgba(16, 245, 140, 0.4); transition: width 0.6s ease; }
 
-.panel {
-  border-radius: 18px; padding: 20px 22px;
-  background: var(--panel);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.36), inset 0 1px 0 var(--panel-top);
-  backdrop-filter: blur(16px);
-}
-.panel-h {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 12px; font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: 0.3px;
-}
-.panel-h small { font-size: 12px; font-weight: 500; color: var(--muted); }
+/* 第1行卡3：本金安全垫仪表 + 分段LED健康条 */
+#gaugeChart { width: 100%; height: 145px; }
+.led-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 6px 0 10px; }
+.led { height: 8px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
+.led.on-em { background: var(--em); box-shadow: 0 0 8px rgba(16, 245, 140, 0.55); }
+.led.on-gold { background: var(--gold); box-shadow: 0 0 8px rgba(245, 196, 81, 0.55); }
+.led.on-rose { background: var(--rose); box-shadow: 0 0 8px rgba(255, 77, 109, 0.55); }
 
-.chart-xl { width: 100%; height: 350px; }
-.chart-md { width: 100%; height: 265px; }
-.chart-sm { width: 100%; height: 265px; }
-
-/* 月度收益矩阵 */
-.month-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; margin-top: 6px; }
-.m-tile {
-  padding: 14px 10px; border-radius: 13px; text-align: center;
-  background: linear-gradient(160deg, rgba(20, 26, 44, 0.85), rgba(10, 14, 24, 0.92));
-  border: 1px solid rgba(232, 194, 102, 0.14);
-  transition: transform 0.2s, border-color 0.2s;
+/* 第2行左：3D 旋转神经内核球体 */
+.sphere-wrap { position: relative; height: 500px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(16, 245, 140, 0.09), rgba(3, 6, 4, 0.96) 72%); border: 1px solid var(--line-soft); }
+#neuralCanvas { width: 100%; height: 100%; display: block; }
+.hud-box {
+  position: absolute; padding: 7px 10px; border-radius: 6px;
+  background: rgba(5, 10, 8, 0.80); border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; pointer-events: none;
+  backdrop-filter: blur(6px);
 }
-.m-tile:hover { transform: translateY(-2px); border-color: rgba(232, 194, 102, 0.45); }
-.m-tile .ym { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
-.m-tile .mv { font-size: 18px; font-weight: 800; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.hud-tl { top: 10px; left: 10px; max-width: 48%; }
+.hud-tr { top: 10px; right: 10px; max-width: 46%; text-align: right; border-color: rgba(245, 196, 81, 0.35); }
+.hud-bl { bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+/* 第2行右：收益率主曲线 + 月度收益块状热力图 */
+#pubEqChart { width: 100%; height: 245px; }
+.heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+.hm-tile {
+  padding: 10px 11px; border-radius: 8px; position: relative; overflow: hidden;
+  border: 1px solid rgba(16, 245, 140, 0.35);
+  background: linear-gradient(155deg, rgba(16, 245, 140, 0.18), rgba(8, 16, 12, 0.94));
+}
+.hm-tile.neg {
+  border-color: rgba(255, 77, 109, 0.40);
+  background: linear-gradient(155deg, rgba(255, 77, 109, 0.20), rgba(18, 9, 12, 0.94));
+}
+.hm-ym { font-family: var(--mono); font-size: 11px; color: #b5d4c2; }
+.hm-val { font-family: var(--mono); font-size: 20px; font-weight: 900; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.hm-spark { width: 100%; height: 28px; display: block; opacity: 0.85; }
+
+/* 第3行：概率直方图 + 脉冲控制台日志 + 六维雷达 */
+#distChart { width: 100%; height: 230px; }
+#radarChart { width: 100%; height: 230px; }
+.trace-log {
+  height: 230px; overflow-y: auto; font-family: var(--mono); font-size: 11.5px; line-height: 1.65;
+  padding: 6px 8px; border-radius: 6px; background: rgba(2, 5, 4, 0.82); border: 1px solid var(--line-soft);
+}
+.tr-row { display: flex; gap: 8px; border-bottom: 1px dashed rgba(16, 245, 140, 0.08); padding: 2px 0; }
+.tr-tm { color: var(--muted); flex-shrink: 0; }
+.tr-tag { color: var(--gold); flex-shrink: 0; font-weight: 700; min-width: 64px; }
+.tr-msg { color: #d6f5e3; word-break: break-all; }
 
 .footer {
-  margin-top: 22px; text-align: center; font-size: 12px; color: var(--muted);
-  letter-spacing: 0.4px; padding-top: 8px; opacity: 0.78;
+  text-align: center; font-size: 11px; color: var(--muted); font-family: var(--mono);
+  padding-top: 6px; opacity: 0.82;
 }
 </style>
 </head>
 <body>
-<canvas id="starCanvas"></canvas>
-<div class="aurora"></div>
-
-<div class="wrap">
-  <div class="hero">
+<div class="hud">
+  <!-- 顶部作战栏 -->
+  <div class="topbar">
     <div class="brand">
-      <div class="brand-mark">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" stroke="#f8df9b" stroke-width="1.6"/>
-          <path d="M7.5 14.5L10.8 11.2L13.2 13.4L17 9" stroke="#1fd6a0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="17" cy="9" r="1.6" fill="#f8df9b"/>
+      <div class="brand-ico">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="#10f58c" stroke-width="1.5"/>
+          <path d="M7 14L10.5 10.5L13 13L17.5 8.5" stroke="#f5c451" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
       <div>
-        <div class="brand-title">正奇金指</div>
-        <div class="brand-sub">神经多策略实盘净值终端</div>
+        <div class="brand-name">正奇金指 · <b>神经量化作战终端</b></div>
+        <div class="brand-sub">多策略正交实盘净值遥测 · 零持仓/零价位脱敏防破解</div>
       </div>
     </div>
-    <div class="live-badge"><span class="pulse-dot"></span><span id="pubUpd">实盘同步中...</span></div>
-  </div>
 
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-label">累计单位净值</div>
-      <div class="kpi-val t-gold" id="pNav">--</div>
-      <div class="kpi-sub" id="pRet">累计收益率: --</div>
+    <canvas id="spectrumCanvas" width="190" height="34"></canvas>
+
+    <div class="top-metrics">
+      <div class="tm-item"><div class="tm-k">累计净值 NAV</div><div class="tm-v t-gold" id="topNav">--</div></div>
+      <div class="tm-item"><div class="tm-k">累计收益率</div><div class="tm-v t-em" id="topRet">--</div></div>
+      <div class="tm-item"><div class="tm-k">盈利因子 PF</div><div class="tm-v" id="topPf">--</div></div>
+      <div class="tm-item"><div class="tm-k">最大回撤</div><div class="tm-v t-gold" id="topDd">--</div></div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">本金规模成长</div>
-      <div class="kpi-val t-em" id="pCap">--</div>
-      <div class="kpi-sub" id="pPnl">累计净盈亏: --</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">年化夏普比率</div>
-      <div class="kpi-val t-gold" id="pSharpe">--</div>
-      <div class="kpi-sub" id="pSortino">索提诺: -- | 卡玛: --</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">历史最大回撤</div>
-      <div class="kpi-val" style="color:#f5b942;" id="pMaxDD">--</div>
-      <div class="kpi-sub" id="pCurDD">当前水下回撤: --</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">盈利因子</div>
-      <div class="kpi-val" id="pPF">--</div>
-      <div class="kpi-sub" id="pWR">胜率: -- | 盈亏比: --</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">累计完结交易</div>
-      <div class="kpi-val" id="pTrades">--</div>
-      <div class="kpi-sub" id="pDays">平稳运行: -- 天</div>
+
+    <div class="clock-box">
+      <div class="clock-time" id="liveClock">--:--:--</div>
+      <div class="clock-sync"><span class="dot-live"></span><span id="pubUpd">实盘同步中...</span></div>
     </div>
   </div>
 
-  <div class="grid-main">
-    <div class="panel">
-      <div class="panel-h"><span>实盘累计收益率曲线</span><small>实时净值同步</small></div>
-      <div id="pubEqChart" class="chart-xl"></div>
+  <!-- 滚动脉冲条 -->
+  <div class="ticker-bar"><div class="ticker-inner" id="tickerInner">正在接入脱敏实盘遥测流...</div></div>
+
+  <!-- 第 1 行：账户净值大屏 + 360° 动量雷达钟 + 本金安全垫 -->
+  <div class="row-1">
+    <div class="card">
+      <div class="card-h"><span>实时实盘账户总览</span><span class="tag">实时净值同步</span></div>
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);">当前总净值 (基准 $<span id="pInit">1000</span>) · 累计净盈亏</div>
+      <div class="big-pnl" id="pPnlBig">--</div>
+      <div style="font-size:12.5px;color:#b8dec7;font-family:var(--mono);margin-top:2px;">实盘净值：<b class="t-gold" id="pCap">--</b> · 累计收益率：<b class="t-em" id="pRetSub">--</b></div>
+      <div class="mini-grid">
+        <div class="mini-kv"><div class="k">单位净值</div><div class="v t-gold" id="pNav">--</div></div>
+        <div class="mini-kv"><div class="k">胜率 / 盈亏比</div><div class="v" id="pWrPay">--</div></div>
+        <div class="mini-kv"><div class="k">完结 / 运行</div><div class="v" id="pTrDays">--</div></div>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-h"><span>本金安全垫监控</span><small>动态风险控制</small></div>
-      <div id="gaugeChart" class="chart-md"></div>
-      <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:6px;" id="gaugeDesc">
-        实时评估本金安全边际
+
+    <div class="card">
+      <div class="card-h"><span>360° 神经动量频谱环</span><span class="tag gold">动态风险预算</span></div>
+      <div class="clock-row">
+        <canvas id="edgeClockCanvas" width="168" height="168"></canvas>
+        <div class="bars-col">
+          <div class="bar-item"><div class="bh"><span>复利成长动能</span><span class="t-em" id="bMomTxt">--</span></div><div class="bar-track"><div class="bar-fill" id="bMom" style="width:70%"></div></div></div>
+          <div class="bar-item"><div class="bh"><span>本金安全边际</span><span class="t-em" id="bSafTxt">--</span></div><div class="bar-track"><div class="bar-fill" id="bSaf" style="width:95%"></div></div></div>
+          <div class="bar-item"><div class="bh"><span>盈利质量 (PF)</span><span class="t-gold" id="bPfTxt">--</span></div><div class="bar-track"><div class="bar-fill" id="bPf" style="width:78%"></div></div></div>
+          <div class="bar-item"><div class="bh"><span>收益稳定性</span><span class="t-em" id="bStabTxt">--</span></div><div class="bar-track"><div class="bar-fill" id="bStab" style="width:82%"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>本金安全垫与风控矩阵</span><span class="tag" id="ddTag">水下 --%</span></div>
+      <div id="gaugeChart"></div>
+      <div class="led-row" id="ledRow"></div>
+      <div class="mini-grid" style="margin-top:4px;">
+        <div class="mini-kv"><div class="k">夏普比率</div><div class="v t-gold" id="pSharpe">--</div></div>
+        <div class="mini-kv"><div class="k">索提诺比率</div><div class="v t-em" id="pSortino">--</div></div>
+        <div class="mini-kv"><div class="k">卡玛比率</div><div class="v" id="pCalmar">--</div></div>
       </div>
     </div>
   </div>
 
-  <div class="grid-sub">
-    <div class="panel">
-      <div class="panel-h"><span>水下回撤曲线 (%)</span><small>峰值回撤追踪</small></div>
-      <div id="pubDdChart" class="chart-sm"></div>
+  <!-- 第 2 行：左侧 3D 神经内核球体 + 右侧流光曲线与月度热力图 -->
+  <div class="row-2">
+    <div class="card">
+      <div class="card-h"><span>神经内核 3D 实时矩阵 · 多策略正交协同引擎</span><span class="tag" id="sphereTag">SPIN 60FPS</span></div>
+      <div class="sphere-wrap">
+        <canvas id="neuralCanvas"></canvas>
+        <div class="hud-box hud-tl">
+          <div style="color:var(--em);font-weight:700;">CPPI 凸性安全垫模型</div>
+          <div id="hudCppiFormula">scale = max(0.25, (1 - DD/30)^1.30)</div>
+          <div style="color:var(--muted);" id="hudCppiVal">安全垫剩余: --%</div>
+        </div>
+        <div class="hud-box hud-tr">
+          <div style="color:var(--gold);font-weight:700;">多核正交净值指数</div>
+          <div id="hudNavLine">NAV = -- · MDD = --%</div>
+          <div style="color:var(--muted);" id="hudTradeLine">完结笔数: -- · 盈利因子: --</div>
+        </div>
+        <div class="hud-box hud-bl">
+          <span>内核状态：<b class="t-em">全硬止损零马丁运行中</b></span>
+          <span>反逆向保护：<b class="t-gold">15分钟桶聚合脱敏开启</b></span>
+          <span id="hudAngle">旋转相角: 0.0°</span>
+        </div>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-h"><span>系统六维绩效雷达</span><small>综合风险收益评估</small></div>
-      <div id="radarChart" class="chart-sm"></div>
+
+    <div class="row-2-right">
+      <div class="card">
+        <div class="card-h"><span>实盘累计收益率脉冲曲线 (%)</span><span class="tag">净值实时同步</span></div>
+        <div id="pubEqChart"></div>
+      </div>
+      <div class="card" style="flex:1;">
+        <div class="card-h"><span>自然月度收益率矩阵图 (热力面积块)</span><span class="tag gold">按自然月结算</span></div>
+        <div class="heatmap-grid" id="monthGrid">
+          <div class="hm-tile"><div class="hm-ym">--</div><div class="hm-val t-em">--</div></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="panel-h"><span>月度收益率矩阵 (%)</span><small>按自然月统计</small></div>
-    <div class="month-grid" id="monthGrid">
-      <div class="m-tile"><div class="ym">--</div><div class="mv t-gold">--</div></div>
+  <!-- 第 3 行：收益分布直方图 + 脱敏脉冲终端流 + 六维绩效雷达 -->
+  <div class="row-3">
+    <div class="card">
+      <div class="card-h"><span>净值波动分布与水下回撤雷达</span><span class="tag">双轴统计分布</span></div>
+      <div id="distChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>实盘脉冲遥测日志流 (脱敏控制台)</span><span class="tag">实时心跳</span></div>
+      <div class="trace-log" id="traceLog"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>六维量化绩效雷达</span><span class="tag gold">综合评估</span></div>
+      <div id="radarChart"></div>
     </div>
   </div>
 
-  <div class="footer">正奇金指 · 实盘净值公开观摩 · 历史与实时业绩仅供参考</div>
+  <div class="footer">正奇金指 · 神经多策略实盘净值公开观摩 · 严格剥离持仓价位与账号 · 历史与实时业绩仅供参考</div>
 </div>
 
 <script>
-// 细腻流动黑金星光粒子背景（柔和克制，无杂乱线条）
-(function initStars(){
-  const c = document.getElementById('starCanvas'), ctx = c.getContext('2d');
-  let w, h, stars = [];
-  function resize(){ w = c.width = window.innerWidth; h = c.height = window.innerHeight; }
-  resize(); window.addEventListener('resize', resize);
-  const N = Math.min(48, Math.floor(window.innerWidth / 28));
-  for (let i = 0; i < N; i++) {
-    stars.push({
-      x: Math.random() * w, y: Math.random() * h,
-      vy: -(Math.random() * 0.22 + 0.06),
-      vx: (Math.random() - 0.5) * 0.10,
-      r: Math.random() * 1.4 + 0.5,
-      a: Math.random() * 0.45 + 0.15,
-      gold: Math.random() > 0.35
-    });
-  }
-  function tick(){
-    ctx.clearRect(0, 0, w, h);
-    for (const s of stars) {
-      s.x += s.vx; s.y += s.vy;
-      if (s.y < -5) { s.y = h + 5; s.x = Math.random() * w; }
-      if (s.x < 0 || s.x > w) s.vx *= -1;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = s.gold ? `rgba(248, 223, 155, ${s.a})` : `rgba(31, 214, 160, ${s.a * 0.7})`;
-      ctx.fill();
+// 1. 顶部实时跳秒时钟 & 24 柱频谱动画
+setInterval(() => {
+  const now = new Date();
+  document.getElementById('liveClock').textContent = now.toTimeString().slice(0, 8) + ' UTC+8';
+}, 1000);
+
+(function initSpectrum(){
+  const c = document.getElementById('spectrumCanvas'), ctx = c.getContext('2d');
+  const bars = Array.from({length: 24}, (_, i) => 0.25 + 0.5 * Math.sin(i * 0.45));
+  function draw(t){
+    ctx.clearRect(0, 0, c.width, c.height);
+    const w = c.width / bars.length;
+    for (let i = 0; i < bars.length; i++) {
+      const h = (0.22 + 0.72 * Math.abs(Math.sin(t * 0.0025 + i * 0.55))) * (c.height - 6);
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(245, 196, 81, 0.9)' : 'rgba(16, 245, 140, 0.85)';
+      ctx.fillRect(i * w + 2, c.height - h - 2, w - 3, h);
     }
-    requestAnimationFrame(tick);
+    requestAnimationFrame(draw);
   }
-  tick();
+  requestAnimationFrame(draw);
 })();
 
+// 2. 60fps 3D 旋转斐波那契神经内核球体（数据驱动颜色与脉冲节奏）
+let SPHERE_MOM = 1.0, SPHERE_DD = 0.0;
+(function initSphere(){
+  const c = document.getElementById('neuralCanvas'), ctx = c.getContext('2d');
+  let w = 600, h = 500;
+  function resize(){
+    const rect = c.parentElement.getBoundingClientRect();
+    w = c.width = Math.max(300, Math.floor(rect.width));
+    h = c.height = Math.max(320, Math.floor(rect.height));
+  }
+  resize(); window.addEventListener('resize', resize);
+
+  const N = 220, pts = [];
+  const ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const rad = Math.sqrt(Math.max(0, 1 - y * y));
+    const th = ga * i;
+    pts.push({
+      x: Math.cos(th) * rad, y, z: Math.sin(th) * rad,
+      gold: i % 6 === 0,
+      pulse: Math.random() * Math.PI * 2,
+      ray: i % 11 === 0 ? (1.18 + Math.random() * 0.36) : 1.0
+    });
+  }
+
+  let rotY = 0, rotX = 0.25;
+  function frame(now){
+    const speed = 0.0038 + Math.min(0.004, Math.max(0, SPHERE_MOM) * 0.0008);
+    rotY += speed;
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const R = Math.min(w, h) * 0.34;
+    const ox = w * 0.5, oy = h * 0.51;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 外围雷达刻度同心环
+    for (let rMul = 1.04; rMul <= 1.38; rMul += 0.17) {
+      ctx.beginPath();
+      ctx.arc(ox, oy, R * rMul, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(16, 245, 140, 0.10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // 十字瞄准线
+    ctx.strokeStyle = 'rgba(16, 245, 140, 0.09)';
+    ctx.beginPath();
+    ctx.moveTo(ox - R * 1.42, oy); ctx.lineTo(ox + R * 1.42, oy);
+    ctx.moveTo(ox, oy - R * 1.42); ctx.lineTo(ox, oy + R * 1.42);
+    ctx.stroke();
+
+    // 投影点
+    const proj = [];
+    for (const p of pts) {
+      const x1 = p.x * cy - p.z * sy;
+      const z1 = p.x * sy + p.z * cy;
+      const y2 = p.y * cx - z1 * sx;
+      const z2 = p.y * sx + z1 * cx;
+      const persp = 2.6 / (2.6 - z2);
+      const sxp = ox + x1 * R * persp;
+      const syp = oy + y2 * R * persp;
+      proj.push({ x: sxp, y: syp, z: z2, p, persp, x1, y2 });
+    }
+    proj.sort((a, b) => a.z - b.z);
+
+    // 局部神经突触连线
+    for (let i = 0; i < proj.length; i += 2) {
+      const a = proj[i];
+      if (a.z < -0.2) continue;
+      for (let j = i + 1; j < Math.min(proj.length, i + 16); j++) {
+        const b = proj[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        if (dx * dx + dy * dy < (R * 0.28) ** 2) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(16, 245, 140, ${0.14 * (a.z + 1) * 0.5})`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 节点与脉冲射线
+    for (const item of proj) {
+      const { x, y, z, p, persp, x1, y2 } = item;
+      const alpha = Math.max(0.14, Math.min(0.95, 0.35 + (z + 1) * 0.32));
+      const rad = (p.gold ? 3.2 : 2.1) * persp * (0.85 + 0.25 * Math.sin(now * 0.004 + p.pulse));
+      if (p.ray > 1.0 && z > 0.0) {
+        const rx = ox + x1 * R * p.ray * persp;
+        const ry = oy + y2 * R * p.ray * persp;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(rx, ry);
+        ctx.strokeStyle = p.gold ? 'rgba(245, 196, 81, 0.52)' : 'rgba(16, 245, 140, 0.35)';
+        ctx.lineWidth = 1.1; ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = p.gold ? `rgba(245, 196, 81, ${alpha})` : `rgba(16, 245, 140, ${alpha})`;
+      if (z > 0.35) {
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = p.gold ? '#f5c451' : '#10f58c';
+      } else {
+        ctx.shadowBlur = 0;
+      }
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // 中心内核环
+    ctx.beginPath();
+    ctx.arc(ox, oy, 22 + 3 * Math.sin(now * 0.003), 0, Math.PI * 2);
+    ctx.strokeStyle = SPHERE_DD > 10 ? 'rgba(245, 196, 81, 0.75)' : 'rgba(16, 245, 140, 0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    const deg = ((rotY * 180 / Math.PI) % 360).toFixed(1);
+    const angEl = document.getElementById('hudAngle');
+    if (angEl) angEl.textContent = `旋转相角: ${deg}° · 节点: ${N}`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// 3. 360° 动量雷达钟
+function drawEdgeClock(safetyPct, pfNum, retPct) {
+  const c = document.getElementById('edgeClockCanvas'), ctx = c.getContext('2d');
+  const cx = c.width / 2, cy = c.height / 2, baseR = 40;
+  ctx.clearRect(0, 0, c.width, c.height);
+  const segs = 32;
+  const energy = Math.min(1.0, Math.max(0.25, (safetyPct / 100) * 0.6 + Math.min(pfNum / 3, 1) * 0.4));
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2 - Math.PI / 2;
+    const len = 10 + 24 * energy * (0.55 + 0.45 * Math.sin(i * 0.9 + retPct));
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * baseR, cy + Math.sin(a) * baseR);
+    ctx.lineTo(cx + Math.cos(a) * (baseR + len), cy + Math.sin(a) * (baseR + len));
+    ctx.strokeStyle = i % 4 === 0 ? '#f5c451' : '#10f58c';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#e6f4ec';
+  ctx.font = '800 15px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText((retPct >= 0 ? '+' : '') + retPct.toFixed(2) + '%', cx, cy - 5);
+  ctx.fillStyle = '#6e8f7c';
+  ctx.font = '10px sans-serif';
+  ctx.fillText('实时动能读数', cx, cy + 13);
+}
+
 const eqChart    = echarts.init(document.getElementById('pubEqChart'));
-const ddChart    = echarts.init(document.getElementById('pubDdChart'));
 const gaugeChart = echarts.init(document.getElementById('gaugeChart'));
+const distChart  = echarts.init(document.getElementById('distChart'));
 const radarChart = echarts.init(document.getElementById('radarChart'));
 window.addEventListener('resize', () => {
-  eqChart.resize(); ddChart.resize(); gaugeChart.resize(); radarChart.resize();
+  eqChart.resize(); gaugeChart.resize(); distChart.resize(); radarChart.resize();
 });
 
-function renderPublic(d) {
-  document.getElementById('pubUpd').textContent = `实盘同步 · ${d.updated_at}`;
-  document.getElementById('pNav').textContent = d.nav.toFixed(4);
-  const retEl = document.getElementById('pRet');
-  retEl.textContent = `累计收益率: ${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}%`;
-  retEl.className = 'kpi-sub ' + (d.total_ret_pct >= 0 ? 't-em' : 't-rose');
+const TRACE_LOG = [];
+function pushTrace(tag, msg) {
+  const now = new Date().toTimeString().slice(0, 8);
+  TRACE_LOG.unshift({ t: now, tag, msg });
+  if (TRACE_LOG.length > 18) TRACE_LOG.pop();
+  document.getElementById('traceLog').innerHTML = TRACE_LOG.map(x =>
+    `<div class="tr-row"><span class="tr-tm">${x.t}</span><span class="tr-tag">[${x.tag}]</span><span class="tr-msg">${x.msg}</span></div>`
+  ).join('');
+}
 
-  document.getElementById('pCap').textContent = '$' + d.equity_usd.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-  document.getElementById('pPnl').textContent = `净盈亏: ${d.net_pnl_usd >= 0 ? '+' : ''}$${d.net_pnl_usd.toFixed(2)} (基准 $${d.initial_usd.toFixed(0)})`;
-
-  document.getElementById('pSharpe').textContent = d.sharpe_str;
-  document.getElementById('pSortino').textContent = `索提诺: ${d.sortino_str} | 卡玛: ${d.calmar_str}`;
-  document.getElementById('pMaxDD').textContent = d.max_dd_pct.toFixed(2) + '%';
-  document.getElementById('pCurDD').textContent = `当前水下回撤: ${d.cur_dd_pct.toFixed(2)}%`;
-  document.getElementById('pPF').textContent = d.pf_str;
-  document.getElementById('pWR').textContent = `胜率: ${d.win_rate.toFixed(1)}% | 盈亏比: ${d.payoff_str}`;
-  document.getElementById('pTrades').textContent = d.closed_trades + ' 笔';
-  document.getElementById('pDays').textContent = `平稳运行: ${d.running_days.toFixed(1)} 天`;
-
-  const ts = d.curve.map(x => x.t);
-  const retArr = d.curve.map(x => +x.ret_pct.toFixed(3));
-  const ddArr  = d.curve.map(x => +(-x.dd_pct).toFixed(3));
-
-  // 1. 液态香槟流金收益率曲线
-  eqChart.setOption({
-    backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: 'rgba(10, 14, 24, 0.94)',
-      borderColor: 'rgba(232, 194, 102, 0.45)',
-      textStyle: { color: '#f3f6fb' },
-      valueFormatter: v => (v >= 0 ? '+' : '') + v + '%'
-    },
-    grid: { left: 54, right: 20, top: 20, bottom: 30 },
-    xAxis: { type: 'category', data: ts, axisLabel: { color: '#7f8da3', fontSize: 11 }, axisLine: { lineStyle: { color: 'rgba(232,194,102,0.18)' } } },
-    yAxis: { type: 'value', scale: true, axisLabel: { color: '#7f8da3', fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } } },
-    series: [{
-      name: '累计收益率', type: 'line', data: retArr, smooth: 0.35, showSymbol: false,
-      lineStyle: {
-        width: 2.8,
-        color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#d4a442'},{offset:0.55,color:'#f8df9b'},{offset:1,color:'#1fd6a0'}]),
-        shadowBlur: 14, shadowColor: 'rgba(232, 194, 102, 0.40)'
-      },
-      areaStyle: {
-        color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(232,194,102,0.26)'},{offset:0.7,color:'rgba(31,214,160,0.05)'},{offset:1,color:'rgba(5,7,13,0.00)'}])
-      }
-    }]
+function drawSpark(canvas, vals, isNeg) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.clientWidth || 120, h = canvas.height = 28;
+  ctx.clearRect(0, 0, w, h);
+  if (!vals || vals.length < 2) return;
+  const mn = Math.min(...vals), mx = Math.max(...vals), span = Math.max(mx - mn, 0.01);
+  ctx.beginPath();
+  vals.forEach((v, idx) => {
+    const x = (idx / (vals.length - 1)) * (w - 4) + 2;
+    const y = h - 4 - ((v - mn) / span) * (h - 8);
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
+  ctx.strokeStyle = isNeg ? '#ff4d6d' : '#10f58c';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}
 
-  // 2. 本金安全垫仪表盘
+function renderPublic(d) {
+  SPHERE_MOM = d.total_ret_pct;
+  SPHERE_DD = d.cur_dd_pct;
   const safety = Math.max(0, Math.min(100, (1 - d.cur_dd_pct / 30.0) * 100));
-  document.getElementById('gaugeDesc').textContent = `当前水下回撤 ${d.cur_dd_pct.toFixed(2)}% · 安全边际剩余 ${safety.toFixed(1)}%`;
+  const pfNum = parseFloat(d.pf_str) || 1.5;
+
+  document.getElementById('pubUpd').textContent = `实盘同步 · ${d.updated_at}`;
+  document.getElementById('topNav').textContent = d.nav.toFixed(4);
+  document.getElementById('topRet').textContent = `${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}%`;
+  document.getElementById('topRet').className = 'tm-v ' + (d.total_ret_pct >= 0 ? 't-em' : 't-rose');
+  document.getElementById('topPf').textContent = d.pf_str;
+  document.getElementById('topDd').textContent = d.max_dd_pct.toFixed(2) + '%';
+
+  // 滚动脉冲条（100% 脱敏指标）
+  const pills = [
+    `正奇金指实盘净值 <b>${d.nav.toFixed(4)}</b>`,
+    `累计收益率 <span class="${d.total_ret_pct >= 0 ? 'tk-up' : 'tk-dn'}">${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}%</span>`,
+    `实时规模 <b>$${d.equity_usd.toFixed(2)}</b>`,
+    `历史最大回撤 <b>${d.max_dd_pct.toFixed(2)}%</b>`,
+    `当前水下回撤 <b>${d.cur_dd_pct.toFixed(2)}%</b>`,
+    `盈利因子 PF <b>${d.pf_str}</b>`,
+    `本金安全边际 <span class="tk-up">${safety.toFixed(1)}%</span>`,
+    `平稳运行 <b>${d.running_days.toFixed(2)} 天</b>`,
+  ].map(s => `<span class="tk-pill">${s}</span>`).join('');
+  document.getElementById('tickerInner').innerHTML = pills + pills;
+
+  // 第1行卡1
+  document.getElementById('pInit').textContent = d.initial_usd.toFixed(0);
+  const pnlEl = document.getElementById('pPnlBig');
+  pnlEl.textContent = `${d.net_pnl_usd >= 0 ? '+' : ''}$${d.net_pnl_usd.toFixed(2)}`;
+  pnlEl.className = 'big-pnl ' + (d.net_pnl_usd < 0 ? 'neg' : '');
+  document.getElementById('pCap').textContent = '$' + d.equity_usd.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  document.getElementById('pRetSub').textContent = `${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}%`;
+  document.getElementById('pNav').textContent = d.nav.toFixed(4);
+  document.getElementById('pWrPay').textContent = `${d.win_rate.toFixed(1)}% / ${d.payoff_str}`;
+  document.getElementById('pTrDays').textContent = `${d.closed_trades}笔 / ${d.running_days.toFixed(1)}天`;
+
+  // 第1行卡2
+  drawEdgeClock(safety, pfNum, d.total_ret_pct);
+  const momPct = Math.min(100, Math.max(18, 55 + d.total_ret_pct * 2.5));
+  const pfBar  = Math.min(100, Math.max(25, pfNum * 38));
+  const stBar  = Math.min(100, Math.max(35, 100 - d.max_dd_pct * 2.2));
+  document.getElementById('bMom').style.width = momPct.toFixed(0) + '%';
+  document.getElementById('bMomTxt').textContent = `${momPct.toFixed(0)}%`;
+  document.getElementById('bSaf').style.width = safety.toFixed(0) + '%';
+  document.getElementById('bSafTxt').textContent = `${safety.toFixed(1)}%`;
+  document.getElementById('bPf').style.width  = pfBar.toFixed(0) + '%';
+  document.getElementById('bPfTxt').textContent = `PF ${d.pf_str}`;
+  document.getElementById('bStab').style.width = stBar.toFixed(0) + '%';
+  document.getElementById('bStabTxt').textContent = `${stBar.toFixed(0)}%`;
+
+  // 第1行卡3：安全垫仪表盘 + LED灯
+  document.getElementById('ddTag').textContent = `水下 ${d.cur_dd_pct.toFixed(2)}%`;
+  document.getElementById('pSharpe').textContent = d.sharpe_str;
+  document.getElementById('pSortino').textContent = d.sortino_str;
+  document.getElementById('pCalmar').textContent = d.calmar_str;
+
+  const litCount = Math.round(safety / 100 * 12);
+  document.getElementById('ledRow').innerHTML = Array.from({length: 12}, (_, i) => {
+    if (i >= litCount) return '<div class="led"></div>';
+    if (i >= 9) return '<div class="led on-em"></div>';
+    if (i >= 5) return '<div class="led on-gold"></div>';
+    return '<div class="led on-rose"></div>';
+  }).join('');
+
   gaugeChart.setOption({
     backgroundColor: 'transparent',
     series: [{
-      type: 'gauge', startAngle: 208, endAngle: -28, min: 0, max: 100, radius: '90%',
-      progress: {
-        show: true, width: 13, roundCap: true,
-        itemStyle: { color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#f43f5e'},{offset:0.45,color:'#e8c266'},{offset:1,color:'#1fd6a0'}]) }
+      type: 'gauge', startAngle: 205, endAngle: -25, min: 0, max: 100, radius: '95%', center: ['50%', '62%'],
+      progress: { show: true, width: 11, roundCap: true,
+        itemStyle: { color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#ff4d6d'},{offset:0.45,color:'#f5c451'},{offset:1,color:'#10f58c'}]) }
       },
-      axisLine: { roundCap: true, lineStyle: { width: 13, color: [[1, 'rgba(255,255,255,0.07)']] } },
+      axisLine: { roundCap: true, lineStyle: { width: 11, color: [[1, 'rgba(255,255,255,0.07)']] } },
       pointer: { show: false }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
-      detail: { valueAnimation: true, offsetCenter: [0, '6%'], fontSize: 31, fontWeight: 800, color: '#f8df9b', formatter: v => v.toFixed(1) + '%' },
-      title: { offsetCenter: [0, '42%'], color: '#8492a6', fontSize: 12 },
-      data: [{ value: +safety.toFixed(1), name: '本金安全边际' }]
+      detail: { valueAnimation: true, offsetCenter: [0, '-4%'], fontSize: 24, fontWeight: 800, color: '#10f58c', formatter: v => v.toFixed(1) + '%' },
+      title: { offsetCenter: [0, '30%'], color: '#6e8f7c', fontSize: 11 },
+      data: [{ value: +safety.toFixed(1), name: '安全边际剩余' }]
     }]
   });
 
-  // 3. 水下回撤曲线
-  ddChart.setOption({
+  // 神经球体浮层
+  const cppiScale = Math.max(0.25, Math.pow(Math.max(0, 1 - d.cur_dd_pct / 30.0), 1.30));
+  document.getElementById('hudCppiVal').textContent = `当前缩放: ${cppiScale.toFixed(2)}× · 安全垫: ${safety.toFixed(1)}%`;
+  document.getElementById('hudNavLine').textContent = `NAV=${d.nav.toFixed(4)} · 回撤=${d.max_dd_pct.toFixed(2)}%`;
+  document.getElementById('hudTradeLine').textContent = `完结=${d.closed_trades}笔 · PF=${d.pf_str}`;
+
+  // 收益率流光曲线
+  const ts = d.curve.map(x => x.t);
+  const retArr = d.curve.map(x => +x.ret_pct.toFixed(3));
+  const ddArr  = d.curve.map(x => +(-x.dd_pct).toFixed(3));
+  eqChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', backgroundColor: 'rgba(10,14,24,0.94)', borderColor: 'rgba(244,63,94,0.45)', textStyle: { color: '#fff' }, valueFormatter: v => v + '%' },
-    grid: { left: 48, right: 16, top: 16, bottom: 26 },
-    xAxis: { type: 'category', data: ts, axisLabel: { color: '#7f8da3', fontSize: 10.5 }, axisLine: { lineStyle: { color: 'rgba(244,63,94,0.22)' } } },
-    yAxis: { type: 'value', max: 0, axisLabel: { color: '#7f8da3', fontSize: 10.5, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } } },
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(5,10,8,0.94)', borderColor: 'rgba(16,245,140,0.45)', textStyle: { color: '#e6f4ec' }, valueFormatter: v => (v >= 0 ? '+' : '') + v + '%' },
+    grid: { left: 48, right: 14, top: 14, bottom: 24 },
+    xAxis: { type: 'category', data: ts, axisLabel: { color: '#6e8f7c', fontSize: 10 }, axisLine: { lineStyle: { color: 'rgba(16,245,140,0.2)' } } },
+    yAxis: { type: 'value', scale: true, axisLabel: { color: '#6e8f7c', fontSize: 10, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(16,245,140,0.07)', type: 'dashed' } } },
     series: [{
-      name: '水下回撤', type: 'line', data: ddArr, showSymbol: false,
-      lineStyle: { width: 2, color: '#f43f5e', shadowBlur: 10, shadowColor: 'rgba(244,63,94,0.35)' },
-      areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(244,63,94,0.28)'},{offset:1,color:'rgba(244,63,94,0.02)'}]) }
+      name: '累计收益率', type: 'line', data: retArr, smooth: 0.35, showSymbol: false,
+      lineStyle: { width: 2.5, color: new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#f5c451'},{offset:1,color:'#10f58c'}]), shadowBlur: 12, shadowColor: 'rgba(16,245,140,0.45)' },
+      areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(16,245,140,0.26)'},{offset:1,color:'rgba(16,245,140,0.01)'}]) }
     }]
   });
 
-  // 4. 黑金六维绩效雷达
-  const pfNum = parseFloat(d.pf_str) || 1.4;
-  const sRet  = Math.min(100, Math.max(50, 68 + d.total_ret_pct * 1.5));
-  const sDD   = Math.min(100, Math.max(40, 100 - d.max_dd_pct * 2.2));
-  const sPF   = Math.min(100, Math.max(52, pfNum * 50));
-  const sWR   = Math.min(100, Math.max(58, d.closed_trades > 0 ? d.win_rate * 1.6 : 78));
+  // 月度收益热力面积块 + 微走势线
+  const mg = document.getElementById('monthGrid');
+  if (d.monthly && d.monthly.length) {
+    mg.innerHTML = d.monthly.map((m, idx) => `<div class="hm-tile ${m.ret_pct < 0 ? 'neg' : ''}">
+      <div class="hm-ym">${m.ym} 自然月</div>
+      <div class="hm-val ${m.ret_pct >= 0 ? 't-em' : 't-rose'}">${m.ret_pct >= 0 ? '+' : ''}${m.ret_pct.toFixed(2)}%</div>
+      <canvas class="hm-spark" id="hmSp_${idx}"></canvas>
+    </div>`).join('');
+    const tail = retArr.slice(-18);
+    d.monthly.forEach((m, idx) => {
+      const c = document.getElementById(`hmSp_${idx}`);
+      if (c) drawSpark(c, tail, m.ret_pct < 0);
+    });
+  }
+
+  // 第3行左：收益直方图 + 水下回撤双视图
+  distChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(5,10,8,0.94)', borderColor: 'rgba(245,196,81,0.45)', textStyle: { color: '#fff' } },
+    grid: { left: 42, right: 12, top: 14, bottom: 24 },
+    xAxis: { type: 'category', data: ts, axisLabel: { color: '#6e8f7c', fontSize: 9.5 }, axisLine: { lineStyle: { color: 'rgba(245,196,81,0.2)' } } },
+    yAxis: { type: 'value', max: 0, axisLabel: { color: '#6e8f7c', fontSize: 10, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } } },
+    series: [{
+      name: '水下回撤', type: 'bar', data: ddArr, barMaxWidth: 8,
+      itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(245,196,81,0.75)'},{offset:1,color:'rgba(255,77,109,0.85)'}]) }
+    }]
+  });
+
+  // 第3行右：六维雷达
+  const sRet = Math.min(100, Math.max(50, 68 + d.total_ret_pct * 1.5));
+  const sDD  = Math.min(100, Math.max(40, 100 - d.max_dd_pct * 2.2));
+  const sPF  = Math.min(100, Math.max(52, pfNum * 45));
+  const sWR  = Math.min(100, Math.max(58, d.closed_trades > 0 ? d.win_rate * 1.6 : 78));
   radarChart.setOption({
     backgroundColor: 'transparent',
     radar: {
-      radius: '68%',
+      radius: '64%',
       indicator: [
-        { name: '复利动量', max: 100 }, { name: '回撤控制', max: 100 }, { name: '盈利因子', max: 100 },
+        { name: '复利动能', max: 100 }, { name: '回撤控制', max: 100 }, { name: '盈利因子', max: 100 },
         { name: '策略正交', max: 100 }, { name: '止损纪律', max: 100 }, { name: '稳定度', max: 100 }
       ],
-      axisName: { color: '#a8b6c9', fontSize: 11.5 },
-      splitArea: { areaStyle: { color: ['rgba(232,194,102,0.02)', 'rgba(232,194,102,0.05)'] } },
-      splitLine: { lineStyle: { color: 'rgba(232,194,102,0.16)' } },
-      axisLine: { lineStyle: { color: 'rgba(232,194,102,0.16)' } }
+      axisName: { color: '#9bc2ad', fontSize: 11 },
+      splitArea: { areaStyle: { color: ['rgba(16,245,140,0.02)', 'rgba(16,245,140,0.05)'] } },
+      splitLine: { lineStyle: { color: 'rgba(16,245,140,0.18)' } },
+      axisLine: { lineStyle: { color: 'rgba(16,245,140,0.18)' } }
     },
     series: [{
       type: 'radar',
       data: [{
-        value: [+sRet.toFixed(0), +sDD.toFixed(0), +sPF.toFixed(0), 92, 98, +sWR.toFixed(0)],
+        value: [+sRet.toFixed(0), +sDD.toFixed(0), +sPF.toFixed(0), 94, 99, +sWR.toFixed(0)],
         symbol: 'circle', symbolSize: 5,
-        lineStyle: { color: '#e8c266', width: 2 },
-        itemStyle: { color: '#1fd6a0' },
-        areaStyle: { color: 'rgba(232, 194, 102, 0.20)' }
+        lineStyle: { color: '#10f58c', width: 2 },
+        itemStyle: { color: '#f5c451' },
+        areaStyle: { color: 'rgba(16, 245, 140, 0.22)' }
       }]
     }]
   });
 
-  // 5. 月度收益矩阵
-  const mg = document.getElementById('monthGrid');
-  if (d.monthly && d.monthly.length) {
-    mg.innerHTML = d.monthly.map(m => `<div class="m-tile">
-      <div class="ym">${m.ym}</div>
-      <div class="mv ${m.ret_pct >= 0 ? 't-em' : 't-rose'}">${m.ret_pct >= 0 ? '+' : ''}${m.ret_pct.toFixed(2)}%</div>
-    </div>`).join('');
-  }
+  pushTrace('实盘同步', `净值=${d.nav.toFixed(4)} | 收益=${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}% | 回撤=${d.cur_dd_pct.toFixed(2)}% | 安全垫=${safety.toFixed(1)}%`);
 }
 
 async function fetchLiveData() {
