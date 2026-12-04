@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04 17:21",
+  "updated_at": "2026-12-04 17:26",
   "nav": 1.0241,
   "total_ret_pct": 2.41,
   "initial_usd": 1000.0,
@@ -14,7 +14,7 @@
   "win_rate": 50.0,
   "payoff_str": "2.25",
   "closed_trades": 6,
-  "running_days": 2.66,
+  "running_days": 2.67,
   "monthly": [
     {
       "ym": "2026-12",
@@ -1228,7 +1228,7 @@
       "dd_pct": 3.784
     },
     {
-      "t": "12-04 17:21",
+      "t": "12-04 17:26",
       "ret_pct": 2.407,
       "dd_pct": 3.784
     }
