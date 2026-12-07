@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07 08:15",
+  "updated_at": "2026-12-07 08:20",
   "nav": 1.0241,
   "total_ret_pct": 2.41,
   "initial_usd": 1000.0,
@@ -14,7 +14,7 @@
   "win_rate": 50.0,
   "payoff_str": "2.25",
   "closed_trades": 6,
-  "running_days": 5.28,
+  "running_days": 5.29,
   "monthly": [
     {
       "ym": "2026-12",
@@ -2363,14 +2363,14 @@
       "dd_pct": 3.784
     },
     {
-      "t": "12-07 08:15",
+      "t": "12-07 08:20",
       "nav": 1.0241,
       "ret_pct": 2.407,
       "dd_pct": 3.784
     }
   ],
   "crypto": {
-    "updated_at": "2026-12-07 08:15",
+    "updated_at": "2026-12-07 08:20",
     "nav": 0.9986,
     "total_ret_pct": -0.14,
     "initial_usd": 501.23,
@@ -2526,15 +2526,15 @@
         "dd_pct": 0.214
       },
       {
-        "t": "12-07 08:15",
+        "t": "12-07 08:20",
         "nav": 0.9986,
-        "ret_pct": -0.14,
-        "dd_pct": 0.23
+        "ret_pct": -0.143,
+        "dd_pct": 0.233
       }
     ]
   },
   "combined": {
-    "updated_at": "2026-12-07 08:15",
+    "updated_at": "2026-12-07 08:20",
     "nav": 1.0156,
     "total_ret_pct": 1.56,
     "initial_usd": 1501.23,
@@ -2549,7 +2549,7 @@
     "win_rate": 50.0,
     "payoff_str": "2.25",
     "closed_trades": 6,
-    "running_days": 5.28,
+    "running_days": 5.29,
     "monthly": [
       {
         "ym": "2026-12",
@@ -4898,10 +4898,10 @@
         "dd_pct": 2.592
       },
       {
-        "t": "12-07 08:15",
+        "t": "12-07 08:20",
         "nav": 1.0156,
-        "ret_pct": 1.557,
-        "dd_pct": 2.597
+        "ret_pct": 1.556,
+        "dd_pct": 2.598
       }
     ]
   }
