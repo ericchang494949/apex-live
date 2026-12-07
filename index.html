@@ -183,24 +183,6 @@ html, body {
 .tr-tag { color: var(--gold); flex-shrink: 0; font-weight: 700; min-width: 64px; }
 .tr-msg { color: #d6f5e3; word-break: break-all; }
 
-/* 公开组合切换栏（脱敏展示） */
-.pub-switch-bar {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-  padding: 8px 14px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line);
-}
-.pub-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-.pub-btn {
-  padding: 6px 13px; border-radius: 7px; border: 1px solid var(--line);
-  background: rgba(8, 15, 12, 0.90); color: #b5d4c2; font-size: 12px; font-weight: 700;
-  cursor: pointer; transition: all 0.2s; font-family: var(--sans);
-}
-.pub-btn:hover { border-color: var(--gold); color: var(--gold); }
-.pub-btn.active {
-  background: linear-gradient(135deg, rgba(16, 245, 140, 0.22), rgba(245, 196, 81, 0.16));
-  border-color: var(--em); color: #fff; box-shadow: 0 0 14px rgba(16, 245, 140, 0.20);
-}
-.pub-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-
 .footer {
   text-align: center; font-size: 11px; color: var(--muted); font-family: var(--mono);
   padding-top: 6px; opacity: 0.82;
@@ -237,16 +219,6 @@ html, body {
       <div class="clock-time" id="liveClock">--:--:--</div>
       <div class="clock-sync"><span class="dot-live"></span><span id="pubUpd">实盘同步中...</span></div>
     </div>
-  </div>
-
-  <!-- 公开脱敏组合切换栏 -->
-  <div class="pub-switch-bar">
-    <div class="pub-tabs">
-      <button class="pub-btn active" id="pTabMt5" onclick="setPubTab('mt5')">稳健贵金属组合</button>
-      <button class="pub-btn" id="pTabCrypto" onclick="setPubTab('crypto')">数字资产正交组合</button>
-      <button class="pub-btn" id="pTabCombined" onclick="setPubTab('combined')">跨市场正交总览</button>
-    </div>
-    <div class="pub-meta" id="pubSwitchMeta">实时净值归因流 · 15分钟脱敏采样聚合</div>
   </div>
 
   <!-- 滚动脉冲条 -->
@@ -559,38 +531,7 @@ function drawSpark(canvas, vals, isNeg) {
   ctx.stroke();
 }
 
-let PUB_TAB = 'mt5';
-let LAST_PUB = null;
-
-function setPubTab(tab) {
-  PUB_TAB = tab;
-  document.getElementById('pTabMt5').classList.toggle('active', tab === 'mt5');
-  document.getElementById('pTabCrypto').classList.toggle('active', tab === 'crypto');
-  document.getElementById('pTabCombined').classList.toggle('active', tab === 'combined');
-  if (LAST_PUB) renderActiveTab(LAST_PUB);
-}
-
-function renderActiveTab(rootData) {
-  LAST_PUB = rootData;
-  const sub = PUB_TAB === 'crypto'
-    ? (rootData.crypto || rootData)
-    : (PUB_TAB === 'combined' ? (rootData.combined || rootData) : rootData);
-
-  const tabMeta = {
-    mt5:      { name: '稳健贵金属组合',   title: '多核贵金属正交引擎',   desc: '低相关跨周期风险预算 · 自适应回撤护航', hint: '实时净值归因流 · 15分钟脱敏采样聚合' },
-    crypto:   { name: '数字资产正交组合', title: '数字资产双核正交引擎', desc: '跨截面动能 × 顺势波动平衡 · 严格风控熔断', hint: '数字资产实盘脱敏流 · 零持仓零币种暴露' },
-    combined: { name: '跨市场正交总览',   title: '跨市场零相关融合指数', desc: '传统避险资产 × 数字资产宏观风险平价',   hint: '双市场低相关合并净值指数 · 严格聚合脱敏' },
-  }[PUB_TAB];
-
-  document.getElementById('pubSwitchMeta').textContent = tabMeta.hint;
-  document.getElementById('hudArchTitle').textContent = tabMeta.title;
-  document.getElementById('hudArchDesc').textContent = tabMeta.desc;
-  if (sub && typeof sub.nav === 'number') {
-    renderPublic(sub, tabMeta.name);
-  }
-}
-
-function renderPublic(d, tabLabel='稳健贵金属组合') {
+function renderPublic(d) {
   SPHERE_MOM = d.total_ret_pct;
   SPHERE_DD = d.cur_dd_pct;
   const safety = Math.max(0, Math.min(100, (1 - d.cur_dd_pct / 30.0) * 100));
@@ -605,7 +546,7 @@ function renderPublic(d, tabLabel='稳健贵金属组合') {
 
   // 滚动脉冲条（100% 脱敏指标）
   const pills = [
-    `[${tabLabel}] 实盘净值 <b>${d.nav.toFixed(4)}</b>`,
+    `实盘净值 <b>${d.nav.toFixed(4)}</b>`,
     `累计收益率 <span class="${d.total_ret_pct >= 0 ? 'tk-up' : 'tk-dn'}">${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}%</span>`,
     `实时规模 <b>$${d.equity_usd.toFixed(2)}</b>`,
     `历史最大回撤 <b>${d.max_dd_pct.toFixed(2)}%</b>`,
@@ -754,7 +695,7 @@ function renderPublic(d, tabLabel='稳健贵金属组合') {
     }]
   });
 
-  pushTrace(tabLabel, `净值=${d.nav.toFixed(4)} | 收益=${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}% | 回撤=${d.cur_dd_pct.toFixed(2)}% | 安全垫=${safety.toFixed(1)}%`);
+  pushTrace('实盘脉冲', `净值=${d.nav.toFixed(4)} | 收益=${d.total_ret_pct >= 0 ? '+' : ''}${d.total_ret_pct.toFixed(2)}% | 回撤=${d.cur_dd_pct.toFixed(2)}% | 安全垫=${safety.toFixed(1)}%`);
 }
 
 async function fetchLiveData() {
@@ -764,7 +705,7 @@ async function fetchLiveData() {
       const r = await fetch(u, { cache: 'no-store' });
       if (r.ok) {
         const j = await r.json();
-        if (j && typeof j.nav === 'number') { renderActiveTab(j); return; }
+        if (j && typeof j.nav === 'number') { renderPublic(j); return; }
       }
     } catch (e) {}
   }
