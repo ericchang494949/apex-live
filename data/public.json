@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07 09:16",
+  "updated_at": "2026-12-07 09:21",
   "nav": 1.0241,
   "total_ret_pct": 2.41,
   "initial_usd": 1000.0,
@@ -2387,23 +2387,23 @@
       "dd_pct": 3.784
     },
     {
-      "t": "12-07 09:16",
+      "t": "12-07 09:21",
       "nav": 1.0241,
       "ret_pct": 2.407,
       "dd_pct": 3.784
     }
   ],
   "crypto": {
-    "updated_at": "2026-12-07 09:16",
+    "updated_at": "2026-12-07 09:21",
     "nav": 0.9992,
     "total_ret_pct": -0.08,
     "initial_usd": 501.23,
-    "equity_usd": 500.81,
-    "net_pnl_usd": -0.42,
+    "equity_usd": 500.84,
+    "net_pnl_usd": -0.39,
     "max_dd_pct": 0.4,
     "cur_dd_pct": 0.17,
-    "sharpe_str": "-5.31",
-    "sortino_str": "-8.08",
+    "sharpe_str": "-4.76",
+    "sortino_str": "-7.25",
     "calmar_str": "积累中",
     "pf_str": "—",
     "win_rate": 0.0,
@@ -2413,7 +2413,7 @@
     "monthly": [
       {
         "ym": "2026-12",
-        "ret_pct": -0.08
+        "ret_pct": -0.07
       }
     ],
     "curve": [
@@ -2574,24 +2574,24 @@
         "dd_pct": 0.145
       },
       {
-        "t": "12-07 09:16",
+        "t": "12-07 09:21",
         "nav": 0.9992,
-        "ret_pct": -0.084,
-        "dd_pct": 0.174
+        "ret_pct": -0.077,
+        "dd_pct": 0.167
       }
     ]
   },
   "combined": {
-    "updated_at": "2026-12-07 09:16",
+    "updated_at": "2026-12-07 09:21",
     "nav": 1.0158,
     "total_ret_pct": 1.58,
     "initial_usd": 1501.23,
-    "equity_usd": 1524.88,
-    "net_pnl_usd": 23.65,
+    "equity_usd": 1524.91,
+    "net_pnl_usd": 23.68,
     "max_dd_pct": 2.65,
     "cur_dd_pct": 2.57,
-    "sharpe_str": "2.14",
-    "sortino_str": "3.24",
+    "sharpe_str": "2.33",
+    "sortino_str": "3.52",
     "calmar_str": "积累中",
     "pf_str": "2.25",
     "win_rate": 50.0,
@@ -4970,10 +4970,10 @@
         "dd_pct": 2.569
       },
       {
-        "t": "12-07 09:16",
-        "nav": 1.0157,
-        "ret_pct": 1.575,
-        "dd_pct": 2.579
+        "t": "12-07 09:21",
+        "nav": 1.0158,
+        "ret_pct": 1.578,
+        "dd_pct": 2.576
       }
     ]
   }
