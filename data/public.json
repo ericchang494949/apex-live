@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07 19:10",
+  "updated_at": "2026-12-07 19:15",
   "nav": 1.0241,
   "total_ret_pct": 2.41,
   "initial_usd": 1000.0,
@@ -2621,29 +2621,35 @@
       "dd_pct": 3.784
     },
     {
-      "t": "12-07 19:10",
+      "t": "12-07 19:14",
+      "nav": 1.0241,
+      "ret_pct": 2.407,
+      "dd_pct": 3.784
+    },
+    {
+      "t": "12-07 19:15",
       "nav": 1.0241,
       "ret_pct": 2.407,
       "dd_pct": 3.784
     }
   ],
   "crypto": {
-    "updated_at": "2026-12-07 19:10",
+    "updated_at": "2026-12-07 19:15",
     "nav": 0.9966,
     "total_ret_pct": -0.34,
     "initial_usd": 501.23,
-    "equity_usd": 499.51,
-    "net_pnl_usd": -1.72,
+    "equity_usd": 499.5,
+    "net_pnl_usd": -1.73,
     "max_dd_pct": 0.73,
     "cur_dd_pct": 0.43,
-    "sharpe_str": "-11.71",
-    "sortino_str": "-16.11",
+    "sharpe_str": "-11.46",
+    "sortino_str": "-15.77",
     "calmar_str": "积累中",
     "pf_str": "—",
     "win_rate": 0.0,
     "payoff_str": "—",
     "closed_trades": 0,
-    "running_days": 0.68,
+    "running_days": 0.69,
     "monthly": [
       {
         "ym": "2026-12",
@@ -3042,24 +3048,30 @@
         "dd_pct": 0.439
       },
       {
-        "t": "12-07 19:10",
-        "nav": 0.9963,
-        "ret_pct": -0.368,
-        "dd_pct": 0.457
+        "t": "12-07 19:14",
+        "nav": 0.9964,
+        "ret_pct": -0.363,
+        "dd_pct": 0.452
+      },
+      {
+        "t": "12-07 19:15",
+        "nav": 0.9964,
+        "ret_pct": -0.361,
+        "dd_pct": 0.45
       }
     ]
   },
   "combined": {
-    "updated_at": "2026-12-07 19:10",
+    "updated_at": "2026-12-07 19:15",
     "nav": 1.0149,
     "total_ret_pct": 1.49,
     "initial_usd": 1501.23,
-    "equity_usd": 1523.58,
-    "net_pnl_usd": 22.35,
+    "equity_usd": 1523.57,
+    "net_pnl_usd": 22.34,
     "max_dd_pct": 2.76,
     "cur_dd_pct": 2.66,
-    "sharpe_str": "-0.17",
-    "sortino_str": "0.29",
+    "sharpe_str": "-0.09",
+    "sortino_str": "0.40",
     "calmar_str": "积累中",
     "pf_str": "2.25",
     "win_rate": 50.0,
@@ -5672,10 +5684,16 @@
         "dd_pct": 2.667
       },
       {
-        "t": "12-07 19:10",
+        "t": "12-07 19:14",
         "nav": 1.0148,
-        "ret_pct": 1.48,
-        "dd_pct": 2.673
+        "ret_pct": 1.482,
+        "dd_pct": 2.672
+      },
+      {
+        "t": "12-07 19:15",
+        "nav": 1.0148,
+        "ret_pct": 1.483,
+        "dd_pct": 2.671
       }
     ]
   }
