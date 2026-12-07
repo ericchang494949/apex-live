@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07 16:53",
+  "updated_at": "2026-12-07 16:58",
   "nav": 1.0241,
   "total_ret_pct": 2.41,
   "initial_usd": 1000.0,
@@ -14,7 +14,7 @@
   "win_rate": 50.0,
   "payoff_str": "2.25",
   "closed_trades": 6,
-  "running_days": 5.64,
+  "running_days": 5.65,
   "monthly": [
     {
       "ym": "2026-12",
@@ -2567,23 +2567,23 @@
       "dd_pct": 3.784
     },
     {
-      "t": "12-07 16:53",
+      "t": "12-07 16:58",
       "nav": 1.0241,
       "ret_pct": 2.407,
       "dd_pct": 3.784
     }
   ],
   "crypto": {
-    "updated_at": "2026-12-07 16:53",
+    "updated_at": "2026-12-07 16:58",
     "nav": 0.9958,
     "total_ret_pct": -0.42,
     "initial_usd": 501.23,
-    "equity_usd": 499.13,
-    "net_pnl_usd": -2.1,
+    "equity_usd": 499.1,
+    "net_pnl_usd": -2.13,
     "max_dd_pct": 0.72,
     "cur_dd_pct": 0.51,
-    "sharpe_str": "-17.21",
-    "sortino_str": "-22.15",
+    "sharpe_str": "-16.71",
+    "sortino_str": "-21.69",
     "calmar_str": "积累中",
     "pf_str": "—",
     "win_rate": 0.0,
@@ -2593,7 +2593,7 @@
     "monthly": [
       {
         "ym": "2026-12",
-        "ret_pct": -0.32
+        "ret_pct": -0.33
       }
     ],
     "curve": [
@@ -2934,30 +2934,30 @@
         "dd_pct": 0.677
       },
       {
-        "t": "12-07 16:53",
-        "nav": 0.9956,
-        "ret_pct": -0.44,
-        "dd_pct": 0.529
+        "t": "12-07 16:58",
+        "nav": 0.9958,
+        "ret_pct": -0.424,
+        "dd_pct": 0.513
       }
     ]
   },
   "combined": {
-    "updated_at": "2026-12-07 16:53",
+    "updated_at": "2026-12-07 16:58",
     "nav": 1.0146,
     "total_ret_pct": 1.46,
     "initial_usd": 1501.23,
-    "equity_usd": 1523.2,
-    "net_pnl_usd": 21.97,
+    "equity_usd": 1523.17,
+    "net_pnl_usd": 21.94,
     "max_dd_pct": 2.76,
     "cur_dd_pct": 2.69,
-    "sharpe_str": "-1.96",
-    "sortino_str": "-1.65",
+    "sharpe_str": "-1.79",
+    "sortino_str": "-1.49",
     "calmar_str": "积累中",
     "pf_str": "2.25",
     "win_rate": 50.0,
     "payoff_str": "2.25",
     "closed_trades": 6,
-    "running_days": 5.64,
+    "running_days": 5.65,
     "monthly": [
       {
         "ym": "2026-12",
@@ -5510,10 +5510,10 @@
         "dd_pct": 2.747
       },
       {
-        "t": "12-07 16:53",
+        "t": "12-07 16:58",
         "nav": 1.0146,
-        "ret_pct": 1.456,
-        "dd_pct": 2.697
+        "ret_pct": 1.462,
+        "dd_pct": 2.692
       }
     ]
   }
