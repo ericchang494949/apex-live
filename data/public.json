@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-10 19:37",
-  "nav": 1.036,
-  "total_ret_pct": 3.6,
+  "updated_at": "2026-12-10 19:42",
+  "nav": 1.0371,
+  "total_ret_pct": 3.71,
   "initial_usd": 1000.0,
-  "equity_usd": 1035.97,
-  "net_pnl_usd": 35.97,
+  "equity_usd": 1037.1,
+  "net_pnl_usd": 37.1,
   "max_dd_pct": 4.58,
-  "cur_dd_pct": 2.67,
-  "sharpe_str": "5.85",
-  "sortino_str": "9.46",
-  "calmar_str": "73.45",
+  "cur_dd_pct": 2.56,
+  "sharpe_str": "6.01",
+  "sortino_str": "9.79",
+  "calmar_str": "77.80",
   "pf_str": "2.57",
   "win_rate": 57.1,
   "payoff_str": "1.93",
@@ -18,7 +18,7 @@
   "monthly": [
     {
       "ym": "2026-12",
-      "ret_pct": 3.6
+      "ret_pct": 3.71
     }
   ],
   "curve": [
@@ -4361,10 +4361,10 @@
       "dd_pct": 2.746
     },
     {
-      "t": "12-10 19:37",
-      "nav": 1.0361,
-      "ret_pct": 3.611,
-      "dd_pct": 2.653
+      "t": "12-10 19:42",
+      "nav": 1.0374,
+      "ret_pct": 3.744,
+      "dd_pct": 2.528
     }
   ]
 }
