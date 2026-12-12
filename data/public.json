@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13 02:57",
+  "updated_at": "2026-12-13 03:02",
   "nav": 1.0207,
   "total_ret_pct": 2.07,
   "initial_usd": 1000.0,
@@ -8,13 +8,13 @@
   "max_dd_pct": 4.58,
   "cur_dd_pct": 4.1,
   "sharpe_str": "2.97",
-  "sortino_str": "4.57",
-  "calmar_str": "21.13",
+  "sortino_str": "4.56",
+  "calmar_str": "21.12",
   "pf_str": "2.58",
   "win_rate": 62.5,
   "payoff_str": "1.55",
   "closed_trades": 8,
-  "running_days": 11.06,
+  "running_days": 11.07,
   "monthly": [
     {
       "ym": "2026-12",
@@ -5687,7 +5687,13 @@
       "dd_pct": 4.099
     },
     {
-      "t": "12-13 02:57",
+      "t": "12-13 02:59",
+      "nav": 1.0207,
+      "ret_pct": 2.072,
+      "dd_pct": 4.099
+    },
+    {
+      "t": "12-13 03:02",
       "nav": 1.0207,
       "ret_pct": 2.072,
       "dd_pct": 4.099
