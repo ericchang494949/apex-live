@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-12 08:34",
+  "updated_at": "2026-12-12 08:39",
   "nav": 1.0207,
   "total_ret_pct": 2.07,
   "initial_usd": 1000.0,
@@ -9,7 +9,7 @@
   "cur_dd_pct": 4.1,
   "sharpe_str": "3.09",
   "sortino_str": "4.76",
-  "calmar_str": "23.35",
+  "calmar_str": "23.34",
   "pf_str": "2.58",
   "win_rate": 62.5,
   "payoff_str": "1.55",
@@ -5249,7 +5249,7 @@
       "dd_pct": 4.099
     },
     {
-      "t": "12-12 08:34",
+      "t": "12-12 08:39",
       "nav": 1.0207,
       "ret_pct": 2.072,
       "dd_pct": 4.099
